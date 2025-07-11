@@ -153,7 +153,7 @@ Path Aggregation merges paths of the same relation type based on whether their r
 
 We experimentally validate this on our datasets, as shown in Figure 1. By grid-searching for $k$ to ensure that at least 90% of the data points in each dataset satisfy $\log P_r \leq a + \frac{1}{k} \cdot \log P$, and ensuring that the $a$ values across the four datasets are within the same order of magnitude, we find $k = 2$. This experimentally suggests $P_r = O(P^{\frac{1}{2}})$. In complexity analysis, we still use the worst-case bound, i.e., $P_r = O(\min\{R^L, d^{\frac{L}{2}}\})$.
 
-<img src="https://n.ye-sun.com/gallery/2024/202507111202755.png" alt="The experimental fitting between relation path count (Pr) and regular path count (P). The X/Y-axis are in the log scale. The dashed lines represent the fitted bounds of the form $log(Pr) \leq a +\frac{1}{k} \cdot \log(P)$, ensuring 90% of the data points satisfy the inequality." style="zoom:80%;" />
+<img src="https://n.ye-sun.com/gallery/2024/202507111202755.png" alt="The experimental fitting between relation path count (Pr) and regular path count (P). The X/Y-axis are in the log scale. The dashed lines represent the fitted bounds of the form $log(Pr) \leq a +\frac{1}{k} \cdot \log(P)$, ensuring 90% of the data points satisfy the inequality." style="zoom:60%;" />
 
 <p align="center">
   <b>Figure 2:</b> The experimental fitting between relation path count (Pr) and regular path count (P). The X/Y-axis are in the log scale. The dashed lines represent the fitted bounds of the form $log(Pr) \leq a +\frac{1}{k} \cdot \log(P)$, ensuring 90% of the data points satisfy the inequality.
@@ -249,7 +249,7 @@ where $M_x$ represents the model trained on the dataset excluding the triples in
 
 **Reply**: Thank you for your insightful comment, we have revised Sections 3.2 and 3.3 in the original text to clarify the task background and theoretical foundation of our work. Specifically:
 
-<img src="https://n.ye-sun.com/gallery/2024/202507111201757.png" alt="An example of material KG for synthesis route inference. To explain the predicted link ⟨material: BEMHUX, hasSolvent, solvent: DCM⟩ (the dotted red link on the top), classical LP explanations (e.g., Kelpie) will select the single-hop links as explanations (thickened blue links)." style="zoom:60%;" />
+<img src="https://n.ye-sun.com/gallery/2024/202507111201757.png" alt="An example of material KG for synthesis route inference. To explain the predicted link ⟨material: BEMHUX, hasSolvent, solvent: DCM⟩ (the dotted red link on the top), classical LP explanations (e.g., Kelpie) will select the single-hop links as explanations (thickened blue links)." style="zoom:50%;" />
 
 <p align="center">
   <b>Figure 5:</b> An example of material KG for synthesis route inference. To explain the predicted link ⟨material: BEMHUX, hasSolvent, solvent: DCM⟩ (the dotted red link on the top), classical LP explanations (e.g., Kelpie) will select the single-hop links as explanations (thickened blue links).
@@ -288,3 +288,67 @@ To make the figure more concrete, we have used the same case study from Figure 1
 **Reply**: Thank you for your question regarding the statement "Thus, directly using multiple paths as explanations will be less effective." This assertion is tied to the specific task of adversarial attack-based explanations in eXKGLP, where the goal is to identify *minimal modifications* to the knowledge graph (KG) that have a *maximal negative impact* on the prediction score. In this context, directly using multiple paths as explanations is not feasible, as it would involve large-scale modifications to the dataset, which deviates from the core objective of the adversarial attack problem. Adversarial attacks require localized, minimal modifications to effectively measure the model's sensitivity to specific facts, and directly using multiple paths would complicate the evaluation of the model's robustness to small perturbations.
 
 Therefore, eXpath does not directly use paths as explanations. Instead, it enhances the existing adversarial explanation by incorporating path-based rationales to provide semantically meaningful justifications for the modifications. Specifically, eXpath identifies a small set of training facts whose removal maximally degrades the prediction score, aligning with the adversarial attack objective of finding impactful, minimal modifications. For selected facts, eXpath provides one or more Closed Path (CP) rules or Property Transition (PT) rules as rationales, which capture semantically meaningful relational patterns in the KG. These rules generalize multi-hop dependencies and attribute transitions, grounding the explanation in causal semantics rather than purely computational perturbations. This hybrid approach ensures that explanations remain computationally efficient while offering deeper interpretability.
+
+**Review 5**: Section 4.2 resembles typical aspects of association rules mining. What is the difference between this approach and ARM? Is head coverage the same as confidence? This should be discussed briefly.
+
+**Reply**:  
+Thank you for your thoughtful feedback. We appreciate the opportunity to clarify these problems.
+
+Traditional ARM methods, such as AMIE, AnyBURL, and RLvLR, focus on mining association rules across the entire KG. These methods are heuristic and aim to discover general rules that apply globally. However, they often suffer from high computational complexity and may not guarantee the completeness of the discovered rules, especially in large-scale KGs. In contrast, our path-based rule mining approach is tailored specifically for embedding-based models and targets only the given prediction. By leveraging mimic-based local optimization, we efficiently prune irrelevant paths and extract high-confidence rules that are directly tied to the model's predictions. This localized focus allows us to achieve efficiency and precision, ensuring that the mined rules are both computationally feasible and semantically meaningful for the specific prediction at hand.  
+
+As defined in Equation 4 of the paper, head coverage (HC) and standard confidence (SC) are distinct metrics used to evaluate the quality of rules. In our work, we further refine confidence by introducing a modified version:  
+
+$conf(\phi) = SC(\phi) \cdot \frac{supp(\phi)}{supp(\phi) + minSupp}$
+
+where supp denotes the support of the rule. This modification prevents the overestimation of rules with insufficient support (e.g., $supp < 10$), ensuring that only rules with adequate support are generalized.
+
+**Review 6**: The motivating example in Fig. 1 is different from the example used in Fig. 2. Using the same one would help the understanding.
+
+**Reply**:  
+Thank you for your suggestion. We have revised Figure 2 to use the same example as Figure 1, which enhances the consistency and understanding of the pipeline.
+
+**Review 7**: In Tables 2 and 3 some techniques are combined. I did not find the details on how this has been achieved.
+
+**Reply**:  
+We appreciate your feedback. We have added details on how the fusion methods were implemented in Section 5.2. Here is an excerpt from the revised passage: 
+
+We evaluate fusion methods (e.g., Kelpie + eXpath) by selecting the explanation that yields the greater reduction in metric between Kelpie and eXpath. Taking $\delta MRR$ as an example, for each fact $f$ to be explained, we define the reciprocal rank of the combined method as $ RR(M_{x+y}, f) = \min(RR(M_x, f), RR(M_y, f)) $. The overall metric for the fusion method is then calculated using the following equation:
+
+$\delta MRR(M_{x+y}, T) = 1 - \frac{\sum_{f\in T} RR(M_{x+y},f)}{\sum_{f\in T} RR(M_o,f)}$
+
+By selecting the minimum value between the two methods, the fusion method enhances explanation performance. The results demonstrate that the path-based explanations of eXpath offer unique insights and complementary perspectives that differ significantly from those provided by other adversarial methods, particularly when combined with Kelpie.
+
+**Review 8**: The evaluation is very broad but I missed the main message (e.g., in Table 4 I do not see a clear trend) -- it would be better to summarize it at the end and for each part of the section.
+
+**Reply**:  
+We appreciate your feedback in strengthening the manuscript's narrative coherence. We have restructured the evaluation section to clarify the main insights and ensure key conclusions are highlighted at the end of each subsection. Below is a summary of the experimental findings:  
+
+**Section 5.2 (Overall Performance):**  
+Our experiments demonstrate that eXpath generally outperforms existing adversarial explanation methods (Kelpie, DP, KGEAttack) across datasets and models. For single-fact explanations, eXpath achieves an average improvement of 15.4% in $\delta$H@1 and 23.6% in $\delta$MRR compared to baselines. Multi-fact explanations further enhance performance, particularly in dense datasets like FB15k, where four-fact explanations improve $\delta$MRR by 87.7% over single-fact approaches. This highlights the necessity of capturing multi-relational contexts in complex KGs. The fusion of eXpath with non-path methods (e.g., Kelpie) achieves 47% higher $\delta$MRR for single-fact explanations, illustrating the complementary strengths of path-based and fact-centric explanations.  
+
+**Section 5.3 (Fact Position Preferences):**  
+Table 4 reveals that restricting explanations to head-related facts generally yields the best performance (L1: 0.490 / L4: 0.658), while tail-related facts underperform significantly (L1: 0.413 / L4: 0.501). However, dataset characteristics also influence this trend. In dense KGs like FB15k, unrestricted fact selection (all) outperforms head restrictions, as models balance head and tail entity representations. These findings emphasize the need to adapt fact selection strategies based on graph density: unrestricted selection for dense KGs (average degree >20) and head restrictions for sparse KGs.
+
+**Section 5.4 (Ablation Study on Rule Components):**  
+The ablation study (Table 5) confirms that CP rules are the primary driver of eXpath's performance, contributing 13.5%~27% to $\delta$MRR by capturing multi-hop dependencies. PT rules play a complementary role (4.5%~6% contribution), validating co-occurrence patterns. The importance of rules varies by dataset: CP rules dominate in FB15k (relational diversity), while PT rules are critical in FB15k-237 (attribute-rich entities).
+
+**Review 9**: Why were Criage and Data Poisoning excluded from Table 6?
+
+**Reply**:  
+Thank you for your question. Criage and Data Poisoning (DP) were initially excluded from Table 6 because their average performance, as measured by $\delta MRR$ and $\delta H@1$, was weaker compared to KGEAttack and Kelpie. However, we acknowledge that the explanations provided by these methods still hold value for comparative analysis. Therefore, we have updated Table 6 to include columns for Criage and DP, allowing for a side-by-side comparison across three representative cases.
+
+In case (a), both DP and eXpath (L1) generated identical and valid explanations, achieving $\delta MRR=0.89$, while Criage produced an invalid explanation. In case (c), Criage and eXpath (L1) generated the same valid explanation with $\delta MRR=0.33$, whereas DP's explanation was invalid. In case (b), all three methods generated valid explanations, but eXpath achieved higher performance metrics. These results highlight eXpath's robustness and effectiveness in generating meaningful explanations across diverse scenarios.
+
+**Review 10**: It would be useful to have a description of FB15k, FB15k-237, WN18, and WN18RR (in terms of semantics, in addition to what provided in Table 1), so that also the cases in Table 6 could be understood better.
+
+**Reply**:  
+We appreciate your suggestion. In Section 5.1, we have added a description of the FB15k, FB15k-237, WN18, and WN18RR datasets. Here is an excerpt from the revised passage: 
+
+As provided in Table 1, FB15k and WN18 are datasets for predicting relationships between entities. FB15k, built from FreeBase (a real-world knowledge base), includes relations like born-in and part-of, but its test data contained reversed relationships, making prediction tasks artificially easy. This led to FB15k-237, a revised version that removes these reversed links. Similarly, WN18, based on WordNet (a semantic network), models linguistic relations like hypernym (e.g., cat is a feline) but suffered from the same flaw. Its improved version, WN18RR, excludes reciprocal relations to ensure fairer evaluation.
+
+**Review 11**: I do not understand why in Fig 5c all the methods provide considerably different explanations. This should be discussed.
+
+**Reply**:  
+Thank you for your feedback. Fig. 5c (corresponding to the case in Table 6(c)) is indeed a coincidental case where the three methods—KGEAttack, Kelpie, and eXpath—generate considerably different explanations. But when Criage and DP are added to the table, we observed that Criage produces the same explanation as eXpath (L1), and DP shares some overlap with Kelpie's explanation. This suggests that despite the apparent differences, there are underlying similarities in the rationale behind these methods' explanations.
+
+Furthermore, the first two examples (a) and (b) demonstrate more overlap among the methods. For instance, in (a), DP, KGEAttack and eXpath share the first fact, and in (b), Kelpie and eXpath share the first two facts. These cases highlight that while the explanations may vary, there are commonalities in the critical facts identified by different methods.
